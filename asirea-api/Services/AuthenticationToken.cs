@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using asirea_api.IServices;
 using asirea_api.Models;
+using asirea_api.Models.DTOs;
 using asirea_api.Models.Utils;
 using Google.Apis.Auth;
 using Microsoft.IdentityModel.Tokens;
@@ -59,11 +60,7 @@ namespace asirea_api.Services
                 };
                 var payload = await GoogleJsonWebSignature.ValidateAsync(token, settings);
                 if (!payload.EmailVerified) throw new SecurityException("Email no verificado");
-                //if (!payload.Email.EndsWith("@asirea.org"))
-                //{
-                //    throw new ApplicationException("Correo no valido");
-                //}
-                if(payload.ExpirationTimeSeconds.HasValue && DateTimeOffset.FromUnixTimeSeconds(payload.ExpirationTimeSeconds.Value) < DateTimeOffset.UtcNow)
+                if (payload.ExpirationTimeSeconds.HasValue && DateTimeOffset.FromUnixTimeSeconds(payload.ExpirationTimeSeconds.Value) < DateTimeOffset.UtcNow)
                 {
                     throw new SecurityException("Token expirado");
                 }

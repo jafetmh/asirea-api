@@ -1,24 +1,33 @@
 using asirea_api.General.Config;
+using asirea_api.Hubs;
 using asirea_api.IRepository;
 using asirea_api.IServices;
 using asirea_api.Models;
 using asirea_api.Repository;
 using asirea_api.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddHttpContextAccessor();
 // Add services to the container.
-
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.JWTConfiguration(builder.Configuration);
 builder.Services.AddScoped<IAuthenticationToken, AuthenticationToken>();
-builder.Services.AddScoped<IAuthentication, Authentication>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IArchivoService, ArchivoService>();
+builder.Services.AddScoped<IColaboradorRepository, ColaboradorRepository>();
+builder.Services.AddScoped<IFichaTecnicaRepository, FichaTecnicaRepository>();
+builder.Services.AddScoped<IInformeRepository, InformeRepository>();
+builder.Services.AddScoped<INoticiaRepository, NoticiaRepository>();
+builder.Services.AddScoped<IProyectoRepository, ProyectoRepository>();
+
 
 builder.Services.AddDbContext<AsireaDbContext>(options =>
 options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -35,7 +44,17 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.UseStaticFiles();
+//app.UseStaticFiles(new StaticFileOptions
+//{
+//    FileProvider = new PhysicalFileProvider(
+//        Path.Combine(builder.Environment.ContentRootPath, "uploads")),
+//    RequestPath = "/uploads"
+//});
+app.UseRouting();
 
+//Hubs
+//app.MapHub<PublicationsHub>("/hubs/publications");
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

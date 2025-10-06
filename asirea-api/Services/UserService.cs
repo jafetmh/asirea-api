@@ -14,23 +14,42 @@ namespace asirea_api.Services
             _userRepository = userRepository;
         }
 
-        public async Task<Response<User>> FindOrCreateUserAsync(User user)
+        public async Task<Response<User>> CreateUser_Async(User user)
         {
             try
             {
-                Response<User> response = await _userRepository.FindUserByEmail(user.Email);
-                if (!response.Success)
-                {
-                    Response<User> createUserResponse = await _userRepository.CreateUser(user);
-                    if (!createUserResponse.Success) return ResponseResult.Result<User>(false, createUserResponse.Message);
-                    return ResponseResult.Result(true, string.Empty, user);
-                }
-                return ResponseResult.Result<User>(true, default, response.Data);
+                string pswdHash = BC.HashPassword(user.Password);
+                user.Password = pswdHash;
+                Response<User> response = await _userRepository.CreateUser(user);
+                return response;
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
                 return ResponseResult.Result<User>(false, ex.Message);
+            }
+        }
+
+        public async Task<Response<User>> GetUserByEmail_Async(string email)
+        {
+            try
+            {
+                return await _userRepository.FindUserByEmail(email);
+            }
+            catch (Exception ex)
+            {
+                return ResponseResult.Result<User>(false, $"Error: {ex.Message}");
+            }
+        }
+
+        public async Task<Response<User>> GetUserByUsername_Async(string username)
+        {
+            try
+            {
+                return await _userRepository.FindUserByUsername(username);
+            }
+            catch (Exception ex)
+            {
+                return ResponseResult.Result<User>(false, $"Error: {ex.Message}");   
             }
         }
     }

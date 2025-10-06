@@ -22,8 +22,7 @@ namespace asirea_api.Repository
                 if (user == null) return ResponseResult.Result<User>(false, $"{email}, usuario no encontrado.");
                 return ResponseResult.Result(true, default, user);
             }
-            catch (ArgumentNullException ex) { throw; }
-            catch (InvalidOperationException ex) { throw; }
+            catch { throw; }
         }
 
         public async Task<Response<User>> CreateUser(User user)
@@ -33,10 +32,19 @@ namespace asirea_api.Repository
                 await _context.Users.AddAsync(user);
                 int entries = await _context.SaveChangesAsync();
                 if(entries == 0) return ResponseResult.Result<User>(false, "Ha ocurrido un error al crear usuario.");
-                return ResponseResult.Result(true, default, user);
+                return ResponseResult.Result<User>(true, "Usurio registrado correctamente.");
             }
-            catch(Exception ex) { throw; }
+            catch { throw; }
         }
 
+        public async Task<Response<User>> FindUserByUsername(string username)
+        {
+            try
+            {
+                User user = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
+                if (user == null) return ResponseResult.Result<User>(false, $"{username}, usuario no encontrado.");
+                return ResponseResult.Result(true, default, user);
+            }catch { throw; }
+        }
     }
 }

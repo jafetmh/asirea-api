@@ -1,4 +1,5 @@
 ﻿using asirea_api.Models;
+using asirea_api.Models.DTOs;
 using Google.Apis.Auth;
 
 namespace asirea_api.IServices
