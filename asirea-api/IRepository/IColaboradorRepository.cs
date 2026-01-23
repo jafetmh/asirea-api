@@ -8,8 +8,8 @@ namespace asirea_api.IRepository
     {
         Task<Response<IEnumerable<Colaborador>>> GetAllColaboradores();
         Task<Response<Colaborador>> GetColaboradorById(int id);
-        Task<Response<Colaborador>> CreateColaborador(ColaboradorDTO colaborador);
-        Task<Response<Colaborador>> UpdateColaborador(int id, ColaboradorDTO colaborador);
+        Task<Response<Colaborador>> CreateColaborador(PublicacionRequestDTO colaborador);
+        Task<Response<Colaborador>> UpdateColaborador(int id, PublicacionRequestDTO colaborador);
         Task<Response<bool>> DeleteColaborador(int id);
     }
 }

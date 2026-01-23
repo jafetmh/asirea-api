@@ -19,54 +19,78 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<Informe>>> GetAllInformes()
+        public async Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllInformes()
         {
             try
             {
                 var informes = await _context.Informes
                     .OrderByDescending(i => i.FechaCreacion)
                     .ToListAsync();
-                return ResponseResult.Result(true, default, informes.AsEnumerable());
+                if (informes == null)
+                    return ResponseResult.Result<IEnumerable<PublicacionResponseDTO>>(false, "No se encontraron informes");
+
+                var Informes_data = informes.Select(n => new PublicacionResponseDTO
+                {
+                    Id = n.Id,
+                    Titulo = n.Titulo,
+                    Descripcion = n.Descripcion,
+                    Categoria = n.Categoria,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(n.Imagen),
+                    FechaCreacion = n.FechaCreacion,
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(n.Documento)
+                });
+                return ResponseResult.Result(true, default, Informes_data.AsEnumerable());
             }
             catch { throw; }
         }
 
-        public async Task<Response<Informe>> GetInformeById(int id)
+        public async Task<Response<PublicacionResponseDTO>> GetInformeById(int id)
         {
             try
             {
                 var informe = await _context.Informes.FindAsync(id);
                 if (informe == null)
-                    return ResponseResult.Result<Informe>(false, "Informe no encontrado.");
-                return ResponseResult.Result(true, default, informe);
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Informe no encontrado.");
+
+                var InformeDTO = new PublicacionResponseDTO
+                {
+                    Id = informe.Id,
+                    Titulo = informe.Titulo,
+                    Descripcion = informe.Descripcion,
+                    Categoria = informe.Categoria,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(informe.Imagen),
+                    FechaCreacion = informe.FechaCreacion,
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(informe.Documento)
+                };
+                return ResponseResult.Result(true, default, InformeDTO);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Informe>> CreateInforme(InformeDTO informeDto)
+        public async Task<Response<Informe>> CreateInforme(PublicacionRequestDTO requestDTO)
         {
             try
             {
                 string? rutaImagen = null;
-                string? rutaDocumento = null;
-
-                if (informeDto.ImagenArchivo != null)
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    rutaImagen = await _archivoService.GuardarImagenAsync(informeDto.ImagenArchivo);
+                    rutaImagen = await _archivoService.GuardarImagenAsync(requestDTO.ImagenArchivo);
                 }
 
-                if (informeDto.DocumentoArchivo != null)
+                string? rutaDocumento = null;
+                if (requestDTO.DocumentoArchivo != null)
                 {
-                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(informeDto.DocumentoArchivo);
+                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(requestDTO.DocumentoArchivo);
                 }
 
                 var informe = new Informe
                 {
-                    Titulo = informeDto.Titulo,
-                    Descripcion = informeDto.Descripcion,
-                    Imagen = rutaImagen,
+                    Titulo = requestDTO.Titulo,
+                    Descripcion = requestDTO.Descripcion,
+                    Categoria = requestDTO.Categoria,
+                    Imagen = rutaImagen ?? string.Empty,
                     Documento = rutaDocumento,
-                    FechaCreacion = DateTime.Now,
+                    FechaCreacion = DateTime.UtcNow,
                 };
 
                 _context.Informes.Add(informe);
@@ -78,7 +102,7 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<Informe>> UpdateInforme(int id, InformeDTO informeDto)
+        public async Task<Response<Informe>> UpdateInforme(int id, PublicacionRequestDTO requestDTO)
         {
             try
             {
@@ -86,31 +110,37 @@ namespace asirea_api.Repository
                 if (existingInforme == null)
                     return ResponseResult.Result<Informe>(false, "Informe no encontrado.");
 
-                existingInforme.Titulo = informeDto.Titulo;
-                existingInforme.Descripcion = informeDto.Descripcion;
-
-                if (informeDto.ImagenArchivo != null)
+                existingInforme.Titulo = requestDTO.Titulo;
+                existingInforme.Descripcion = requestDTO.Descripcion;
+                existingInforme.Categoria = requestDTO.Categoria;
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    var nuevaRutaImagen = await _archivoService.ActualizarImagenAsync(
-                        informeDto.ImagenArchivo,
+                    var nuevaRuta = await _archivoService.ActualizarImagenAsync(
+                        requestDTO.ImagenArchivo,
                         existingInforme.Imagen
                     );
 
-                    if (nuevaRutaImagen != null)
-                        existingInforme.Imagen = nuevaRutaImagen;
+                    if (nuevaRuta != null)
+                        existingInforme.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
                 }
 
-                if (informeDto.DocumentoArchivo != null)
+                if (requestDTO.DocumentoArchivo != null)
                 {
                     var nuevaRutaDocumento = await _archivoService.ActualizarDocumentoAsync(
-                        informeDto.DocumentoArchivo,
+                        requestDTO.DocumentoArchivo,
                         existingInforme.Documento
                     );
 
                     if (nuevaRutaDocumento != null)
-                        existingInforme.Documento = nuevaRutaDocumento;
+                        existingInforme.Documento = _archivoService.ObtenerUrlCompleta(nuevaRutaDocumento);
+                }
+                else if (requestDTO.EliminarDocumento == true && !string.IsNullOrEmpty(existingInforme.Documento))
+                {
+                    _archivoService.EliminarArchivo(existingInforme.Documento);
+                    existingInforme.Documento = null;
                 }
 
+                // _context.Informes.Update(existingInforme);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
                     return ResponseResult.Result<Informe>(false, "Ha ocurrido un error al actualizar el informe.");
@@ -129,11 +159,10 @@ namespace asirea_api.Repository
 
                 _archivoService.EliminarArchivo(informe.Imagen);
                 _archivoService.EliminarArchivo(informe.Documento);
-
                 _context.Informes.Remove(informe);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
-                    return ResponseResult.Result(false, "Ha ocurrido un error al eliminar el informe.", false);
+                    return ResponseResult.Result(false, "Error al eliminar informe.", false);
                 return ResponseResult.Result(true, default, true);
             }
             catch { throw; }

@@ -12,8 +12,8 @@ using asirea_api.Models;
 namespace asirea_api.Migrations
 {
     [DbContext(typeof(AsireaDbContext))]
-    [Migration("20251005035046_AgregarContenidosBaseYEntidades")]
-    partial class AgregarContenidosBaseYEntidades
+    [Migration("20260119201244_MiembroDeJunta")]
+    partial class MiembroDeJunta
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -32,6 +32,10 @@ namespace asirea_api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
@@ -57,6 +61,61 @@ namespace asirea_api.Migrations
                     b.ToTable("ContenidoBase", (string)null);
 
                     b.UseTptMappingStrategy();
+                });
+
+            modelBuilder.Entity("asirea_api.Models.MiembroDeJunta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Foto")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Ocupacion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Puesto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MiembroDeJunta");
+                });
+
+            modelBuilder.Entity("asirea_api.Models.Personal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Imagen")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Profesion")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Puesto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Personal");
                 });
 
             modelBuilder.Entity("asirea_api.Models.User", b =>

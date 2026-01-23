@@ -19,54 +19,78 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<Proyecto>>> GetAllProyectos()
+        public async Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllProyectos()
         {
             try
             {
                 var proyectos = await _context.Proyectos
                     .OrderByDescending(p => p.FechaCreacion)
                     .ToListAsync();
-                return ResponseResult.Result(true, default, proyectos.AsEnumerable());
+                if (proyectos == null)
+                    return ResponseResult.Result<IEnumerable<PublicacionResponseDTO>>(false, "No se encontraron proyectos");
+
+                var proyectos_data = proyectos.Select(n => new PublicacionResponseDTO
+                {
+                    Id = n.Id,
+                    Titulo = n.Titulo,
+                    Descripcion = n.Descripcion,
+                    Categoria = n.Categoria,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(n.Imagen),
+                    FechaCreacion = n.FechaCreacion,
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(n.Documento)
+                });
+                return ResponseResult.Result(true, default, proyectos_data.AsEnumerable());
             }
             catch { throw; }
         }
 
-        public async Task<Response<Proyecto>> GetProyectoById(int id)
+        public async Task<Response<PublicacionResponseDTO>> GetProyectoById(int id)
         {
             try
             {
                 var proyecto = await _context.Proyectos.FindAsync(id);
                 if (proyecto == null)
-                    return ResponseResult.Result<Proyecto>(false, "Proyecto no encontrado.");
-                return ResponseResult.Result(true, default, proyecto);
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Proyecto no encontrado.");
+
+                PublicacionResponseDTO proyectoResponse = new PublicacionResponseDTO()
+                {
+                    Id = proyecto.Id,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(proyecto.Imagen),
+                    Titulo = proyecto.Titulo,
+                    Descripcion = proyecto.Descripcion,
+                    Categoria = proyecto.Categoria,
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(proyecto.Documento),
+                    FechaCreacion = proyecto.FechaCreacion,
+                };
+                return ResponseResult.Result(true, default, proyectoResponse);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Proyecto>> CreateProyecto(ProyectoDTO proyectoDto)
+        public async Task<Response<Proyecto>> CreateProyecto(PublicacionRequestDTO requestDTO)
         {
             try
             {
                 string? rutaImagen = null;
-                string? rutaDocumento = null;
-
-                if (proyectoDto.ImagenArchivo != null)
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    rutaImagen = await _archivoService.GuardarImagenAsync(proyectoDto.ImagenArchivo);
+                    rutaImagen = await _archivoService.GuardarImagenAsync(requestDTO.ImagenArchivo);
                 }
 
-                if (proyectoDto.DocumentoArchivo != null)
+                string? rutaDocumento = null;
+                if (requestDTO.DocumentoArchivo != null)
                 {
-                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(proyectoDto.DocumentoArchivo);
+                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(requestDTO.DocumentoArchivo);
                 }
 
                 var proyecto = new Proyecto
                 {
-                    Titulo = proyectoDto.Titulo,
-                    Descripcion = proyectoDto.Descripcion,
-                    Imagen = rutaImagen,
+                    Titulo = requestDTO.Titulo,
+                    Descripcion = requestDTO.Descripcion,
+                    Categoria = requestDTO.Categoria,
+                    Imagen = rutaImagen ?? string.Empty,
                     Documento = rutaDocumento,
-                    FechaCreacion = DateTime.Now,
+                    FechaCreacion = DateTime.UtcNow,
                 };
 
                 _context.Proyectos.Add(proyecto);
@@ -78,7 +102,7 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<Proyecto>> UpdateProyecto(int id, ProyectoDTO proyectoDto)
+        public async Task<Response<Proyecto>> UpdateProyecto(int id, PublicacionRequestDTO requestDTO)
         {
             try
             {
@@ -86,31 +110,36 @@ namespace asirea_api.Repository
                 if (existingProyecto == null)
                     return ResponseResult.Result<Proyecto>(false, "Proyecto no encontrado.");
 
-                existingProyecto.Titulo = proyectoDto.Titulo;
-                existingProyecto.Descripcion = proyectoDto.Descripcion;
-
-                if (proyectoDto.ImagenArchivo != null)
+                existingProyecto.Titulo = requestDTO.Titulo;
+                existingProyecto.Descripcion = requestDTO.Descripcion;
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    var nuevaRutaImagen = await _archivoService.ActualizarImagenAsync(
-                        proyectoDto.ImagenArchivo,
+                    var nuevaRuta = await _archivoService.ActualizarImagenAsync(
+                        requestDTO.ImagenArchivo,
                         existingProyecto.Imagen
                     );
 
-                    if (nuevaRutaImagen != null)
-                        existingProyecto.Imagen = nuevaRutaImagen;
+                    if (nuevaRuta != null)
+                        existingProyecto.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
                 }
 
-                if (proyectoDto.DocumentoArchivo != null)
+                if (requestDTO.DocumentoArchivo != null)
                 {
                     var nuevaRutaDocumento = await _archivoService.ActualizarDocumentoAsync(
-                        proyectoDto.DocumentoArchivo,
+                        requestDTO.DocumentoArchivo,
                         existingProyecto.Documento
                     );
 
                     if (nuevaRutaDocumento != null)
-                        existingProyecto.Documento = nuevaRutaDocumento;
+                        existingProyecto.Documento = _archivoService.ObtenerUrlCompleta(nuevaRutaDocumento);
+                }
+                else if (requestDTO.EliminarDocumento == true && !string.IsNullOrEmpty(existingProyecto.Documento))
+                {
+                    _archivoService.EliminarArchivo(existingProyecto.Documento);
+                    existingProyecto.Documento = null;
                 }
 
+                // _context.Proyectos.Update(existingProyecto);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
                     return ResponseResult.Result<Proyecto>(false, "Ha ocurrido un error al actualizar el proyecto.");
@@ -129,11 +158,10 @@ namespace asirea_api.Repository
 
                 _archivoService.EliminarArchivo(proyecto.Imagen);
                 _archivoService.EliminarArchivo(proyecto.Documento);
-
                 _context.Proyectos.Remove(proyecto);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
-                    return ResponseResult.Result(false, "Ha ocurrido un error al eliminar el proyecto.", false);
+                    return ResponseResult.Result(false, "Error al eliminar proyecto.", false);
                 return ResponseResult.Result(true, default, true);
             }
             catch { throw; }

@@ -2,7 +2,7 @@
 
 namespace asirea_api.Hubs
 {
-    public class PublicationsHub: Hub
+    public class AppHub: Hub
     {
 
     }

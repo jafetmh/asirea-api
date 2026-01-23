@@ -18,6 +18,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.JWTConfiguration(builder.Configuration);
 builder.Services.AddScoped<IAuthenticationToken, AuthenticationToken>();
+builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -27,6 +28,9 @@ builder.Services.AddScoped<IFichaTecnicaRepository, FichaTecnicaRepository>();
 builder.Services.AddScoped<IInformeRepository, InformeRepository>();
 builder.Services.AddScoped<INoticiaRepository, NoticiaRepository>();
 builder.Services.AddScoped<IProyectoRepository, ProyectoRepository>();
+builder.Services.AddScoped<IPersonalRepository, PersonalRepository>();
+builder.Services.AddScoped<IMiembroDeJuntaRepository, MiembroDeJuntaRepository>();
+builder.Services.AddScoped<IAdministrativoRepository, AdministrativoRepository>();
 
 
 builder.Services.AddDbContext<AsireaDbContext>(options =>
@@ -36,7 +40,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("VuePolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins("http://localhost:", "http://localhost:5174", "http://localhost:5173")
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials();
@@ -53,8 +57,9 @@ app.UseStaticFiles();
 //});
 app.UseRouting();
 
-//Hubs
-//app.MapHub<PublicationsHub>("/hubs/publications");
+//hubs
+app.MapHub<AppHub>("/appHub");
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

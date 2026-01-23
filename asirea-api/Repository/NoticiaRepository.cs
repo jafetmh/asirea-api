@@ -19,7 +19,7 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<NoticiaResponseDTO>>> GetAllNoticias()
+        public async Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllNoticias()
         {
             try
             {
@@ -27,13 +27,14 @@ namespace asirea_api.Repository
                     .OrderByDescending(n => n.FechaCreacion)
                     .ToListAsync();
                 if (noticias == null)
-                    return ResponseResult.Result<IEnumerable<NoticiaResponseDTO>>(false, "No se encontraron noticias");
+                    return ResponseResult.Result<IEnumerable<PublicacionResponseDTO>>(false, "No se encontraron noticias");
 
-                var noticiasDTO = noticias.Select(n => new NoticiaResponseDTO
+                var noticiasDTO = noticias.Select(n => new PublicacionResponseDTO
                 {
                     Id = n.Id,
                     Titulo = n.Titulo,
                     Descripcion = n.Descripcion,
+                    Categoria = n.Categoria,
                     ImagenUrl = _archivoService.ObtenerUrlCompleta(n.Imagen),
                     FechaCreacion = n.FechaCreacion,
                     DocumentoUrl = _archivoService.ObtenerUrlCompleta(n.Documento)
@@ -43,44 +44,53 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<NoticiaResponseDTO>> GetNoticiaById(int id)
+        public async Task<Response<PublicacionResponseDTO>> GetNoticiaById(int id)
         {
             try
             {
                 var noticia = await _context.Noticias.FindAsync(id);
                 if (noticia == null)
-                    return ResponseResult.Result<NoticiaResponseDTO>(false, "Noticia no encontrada.");
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Noticia no encontrada.");
 
-                var noticiaDto = new NoticiaResponseDTO
+                var noticiaDto = new PublicacionResponseDTO
                 {
                     Id = noticia.Id,
                     Titulo = noticia.Titulo,
                     Descripcion = noticia.Descripcion,
+                    Categoria = noticia.Categoria,
                     ImagenUrl = _archivoService.ObtenerUrlCompleta(noticia.Imagen),
                     FechaCreacion = noticia.FechaCreacion,
-                    DocumentoUrl = noticia.Documento
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(noticia.Documento)
                 };
                 return ResponseResult.Result(true, default, noticiaDto);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Noticia>> CreateNoticia(NoticiaDTO noticiaDto)
+        public async Task<Response<Noticia>> CreateNoticia(PublicacionRequestDTO requestDTO)
         {
             try
             {
                 string? rutaImagen = null;
-                if (noticiaDto.ImagenArchivo != null)
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    rutaImagen = await _archivoService.GuardarImagenAsync(noticiaDto.ImagenArchivo);
+                    rutaImagen = await _archivoService.GuardarImagenAsync(requestDTO.ImagenArchivo);
+                }
+
+                string? rutaDocumento = null;
+                if (requestDTO.DocumentoArchivo != null)
+                {
+                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(requestDTO.DocumentoArchivo);
                 }
 
                 var noticia = new Noticia
                 {
-                    Titulo = noticiaDto.Titulo,
-                    Descripcion = noticiaDto.Descripcion,
+                    Titulo = requestDTO.Titulo,
+                    Descripcion = requestDTO.Descripcion,
+                    Categoria = requestDTO.Categoria,
                     Imagen = rutaImagen ?? string.Empty,
-                    FechaCreacion = DateTime.Now,
+                    Documento = rutaDocumento,
+                    FechaCreacion = DateTime.UtcNow,
                 };
 
                 _context.Noticias.Add(noticia);
@@ -92,7 +102,7 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<Noticia>> UpdateNoticia(int id, NoticiaDTO noticiaDto)
+        public async Task<Response<Noticia>> UpdateNoticia(int id, PublicacionRequestDTO requestDTO)
         {
             try
             {
@@ -100,20 +110,36 @@ namespace asirea_api.Repository
                 if (existingNoticia == null)
                     return ResponseResult.Result<Noticia>(false, "Noticia no encontrada.");
 
-                existingNoticia.Titulo = noticiaDto.Titulo;
-                existingNoticia.Descripcion = noticiaDto.Descripcion;
-                if (noticiaDto.ImagenArchivo != null)
+                existingNoticia.Titulo = requestDTO.Titulo;
+                existingNoticia.Descripcion = requestDTO.Descripcion;
+                if (requestDTO.ImagenArchivo != null)
                 {
                     var nuevaRuta = await _archivoService.ActualizarImagenAsync(
-                        noticiaDto.ImagenArchivo,
+                        requestDTO.ImagenArchivo,
                         existingNoticia.Imagen
                     );
 
                     if (nuevaRuta != null)
-                        existingNoticia.Imagen = nuevaRuta;
+                        existingNoticia.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
                 }
 
-               // _context.Noticias.Update(existingNoticia);
+                if (requestDTO.DocumentoArchivo != null)
+                {
+                    var nuevaRutaDocumento = await _archivoService.ActualizarDocumentoAsync(
+                        requestDTO.DocumentoArchivo,
+                        existingNoticia.Documento
+                    );
+
+                    if (nuevaRutaDocumento != null)
+                        existingNoticia.Documento = _archivoService.ObtenerUrlCompleta(nuevaRutaDocumento);
+                }
+                else if (requestDTO.EliminarDocumento == true && !string.IsNullOrEmpty(existingNoticia.Documento))
+                {
+                    _archivoService.EliminarArchivo(existingNoticia.Documento);
+                    existingNoticia.Documento = null;
+                }
+
+                // _context.Noticias.Update(existingNoticia);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
                     return ResponseResult.Result<Noticia>(false, "Ha ocurrido un error al actualizar la noticia.");
@@ -122,20 +148,21 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<bool>> DeleteNoticia(int id)
+        public async Task<Response<Noticia>> DeleteNoticia(int id)
         {
             try
             {
                 var noticia = await _context.Noticias.FindAsync(id);
                 if (noticia == null)
-                    return ResponseResult.Result(false, "Noticia no encontrada.", false);
+                    return ResponseResult.Result<Noticia>(false, "Noticia no encontrada.");
 
                 _archivoService.EliminarArchivo(noticia.Imagen);
+                _archivoService.EliminarArchivo(noticia.Documento);
                 _context.Noticias.Remove(noticia);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
-                    return ResponseResult.Result(false, "Ha ocurrido un error al eliminar la noticia.", false);
-                return ResponseResult.Result(true, default, true);
+                    return ResponseResult.Result<Noticia>(false, "Error al eliminar noticia.");
+                return ResponseResult.Result(true, default, noticia);
             }
             catch { throw; }
         }

@@ -22,7 +22,7 @@ namespace asirea_api.Controllers
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             Response<User> response = await _authentication.AuthenticateUser(request);
-            if(!response.Success) return Unauthorized(response);
+            if(!response.Success) return NotFound(response);
             return Ok(response);
         }
 

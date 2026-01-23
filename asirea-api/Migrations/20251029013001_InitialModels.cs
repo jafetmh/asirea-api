@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace asirea_api.Migrations
 {
     /// <inheritdoc />
-    public partial class AgregarContenidosBaseYEntidades : Migration
+    public partial class InitialModels : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -21,12 +21,29 @@ namespace asirea_api.Migrations
                     Imagen = table.Column<string>(type: "text", nullable: true),
                     Titulo = table.Column<string>(type: "text", nullable: false),
                     Descripcion = table.Column<string>(type: "text", nullable: false),
+                    Categoria = table.Column<string>(type: "text", nullable: false),
                     Documento = table.Column<string>(type: "text", nullable: true),
                     FechaCreacion = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "NOW()")
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ContenidoBase", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Personal",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Imagen = table.Column<string>(type: "text", nullable: true),
+                    Name = table.Column<string>(type: "text", nullable: false),
+                    Puesto = table.Column<string>(type: "text", nullable: false),
+                    Profesion = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Personal", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -146,6 +163,9 @@ namespace asirea_api.Migrations
 
             migrationBuilder.DropTable(
                 name: "Noticias");
+
+            migrationBuilder.DropTable(
+                name: "Personal");
 
             migrationBuilder.DropTable(
                 name: "Proyectos");

@@ -30,6 +30,10 @@ namespace asirea_api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasColumnType("text");
@@ -54,6 +58,69 @@ namespace asirea_api.Migrations
                     b.ToTable("ContenidoBase", (string)null);
 
                     b.UseTptMappingStrategy();
+                });
+
+            modelBuilder.Entity("asirea_api.Models.MiembroBase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Foto")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Ocupacion")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Puesto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TipoMiembro")
+                        .IsRequired()
+                        .HasMaxLength(21)
+                        .HasColumnType("character varying(21)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Miembros", (string)null);
+
+                    b.HasDiscriminator<string>("TipoMiembro").HasValue("MiembroBase");
+
+                    b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("asirea_api.Models.Personal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Imagen")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Profesion")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Puesto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Personal");
                 });
 
             modelBuilder.Entity("asirea_api.Models.User", b =>
@@ -120,6 +187,20 @@ namespace asirea_api.Migrations
                     b.HasBaseType("asirea_api.Models.ClaseBase");
 
                     b.ToTable("Proyectos", (string)null);
+                });
+
+            modelBuilder.Entity("asirea_api.Models.Administrativo", b =>
+                {
+                    b.HasBaseType("asirea_api.Models.MiembroBase");
+
+                    b.HasDiscriminator().HasValue("Administrativo");
+                });
+
+            modelBuilder.Entity("asirea_api.Models.MiembroDeJunta", b =>
+                {
+                    b.HasBaseType("asirea_api.Models.MiembroBase");
+
+                    b.HasDiscriminator().HasValue("Junta");
                 });
 
             modelBuilder.Entity("asirea_api.Models.Colaborador", b =>

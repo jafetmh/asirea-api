@@ -26,6 +26,9 @@ namespace asirea_api.Repository
                 var colaboradores = await _context.Colaboradores
                     .OrderByDescending(c => c.FechaCreacion)
                     .ToListAsync();
+                if (colaboradores == null)
+                    return ResponseResult.Result<IEnumerable<Colaborador>>(false, "No se encontraron colaboradores");
+
                 return ResponseResult.Result(true, default, colaboradores.AsEnumerable());
             }
             catch { throw; }
@@ -38,28 +41,28 @@ namespace asirea_api.Repository
                 var colaborador = await _context.Colaboradores.FindAsync(id);
                 if (colaborador == null)
                     return ResponseResult.Result<Colaborador>(false, "Colaborador no encontrado.");
+
                 return ResponseResult.Result(true, default, colaborador);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Colaborador>> CreateColaborador(ColaboradorDTO colaboradorDto)
+        public async Task<Response<Colaborador>> CreateColaborador(PublicacionRequestDTO requestDTO)
         {
             try
             {
                 string? rutaImagen = null;
-
-                if (colaboradorDto.ImagenArchivo != null)
+                if (requestDTO.ImagenArchivo != null)
                 {
-                    rutaImagen = await _archivoService.GuardarImagenAsync(colaboradorDto.ImagenArchivo);
+                    rutaImagen = await _archivoService.GuardarImagenAsync(requestDTO.ImagenArchivo);
                 }
 
                 var colaborador = new Colaborador
                 {
-                    Titulo = colaboradorDto.Titulo,
-                    Descripcion = colaboradorDto.Descripcion,
+                    Titulo = requestDTO.Titulo,
+                    Descripcion = requestDTO.Descripcion,
                     Imagen = rutaImagen ?? string.Empty,
-                    FechaCreacion = DateTime.Now,
+                    FechaCreacion = DateTime.UtcNow,
                 };
 
                 _context.Colaboradores.Add(colaborador);
@@ -71,7 +74,7 @@ namespace asirea_api.Repository
             catch { throw; }
         }
 
-        public async Task<Response<Colaborador>> UpdateColaborador(int id, ColaboradorDTO colaboradorDto)
+        public async Task<Response<Colaborador>> UpdateColaborador(int id, PublicacionRequestDTO requestDTO)
         {
             try
             {
@@ -79,20 +82,20 @@ namespace asirea_api.Repository
                 if (existingColaborador == null)
                     return ResponseResult.Result<Colaborador>(false, "Colaborador no encontrado.");
 
-                existingColaborador.Titulo = colaboradorDto.Titulo;
-                existingColaborador.Descripcion = colaboradorDto.Descripcion;
-
-                if (colaboradorDto.ImagenArchivo != null)
+                existingColaborador.Titulo = requestDTO.Titulo;
+                existingColaborador.Descripcion = requestDTO.Descripcion;
+                if (requestDTO.ImagenArchivo != null)
                 {
                     var nuevaRuta = await _archivoService.ActualizarImagenAsync(
-                        colaboradorDto.ImagenArchivo,
+                        requestDTO.ImagenArchivo,
                         existingColaborador.Imagen
                     );
 
                     if (nuevaRuta != null)
-                        existingColaborador.Imagen = nuevaRuta;
+                        existingColaborador.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
                 }
 
+                // _context.Colaboradores.Update(existingColaborador);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
                     return ResponseResult.Result<Colaborador>(false, "Ha ocurrido un error al actualizar el colaborador.");

@@ -6,10 +6,10 @@ namespace asirea_api.IRepository
 {
     public interface INoticiaRepository
     {
-        Task<Response<IEnumerable<NoticiaResponseDTO>>> GetAllNoticias();
-        Task<Response<NoticiaResponseDTO>> GetNoticiaById(int id);
-        Task<Response<Noticia>> CreateNoticia(NoticiaDTO noticia);
-        Task<Response<Noticia>> UpdateNoticia(int id, NoticiaDTO noticia);
-        Task<Response<bool>> DeleteNoticia(int id);
+        Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllNoticias();
+        Task<Response<PublicacionResponseDTO>> GetNoticiaById(int id);
+        Task<Response<Noticia>> CreateNoticia(PublicacionRequestDTO noticia);
+        Task<Response<Noticia>> UpdateNoticia(int id, PublicacionRequestDTO noticia);
+        Task<Response<Noticia>> DeleteNoticia(int id);
     }
 }

@@ -6,10 +6,10 @@ namespace asirea_api.IRepository
 {
     public interface IInformeRepository
     {
-        Task<Response<IEnumerable<Informe>>> GetAllInformes();
-        Task<Response<Informe>> GetInformeById(int id);
-        Task<Response<Informe>> CreateInforme(InformeDTO informe);
-        Task<Response<Informe>> UpdateInforme(int id, InformeDTO informe);
+        Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllInformes();
+        Task<Response<PublicacionResponseDTO>> GetInformeById(int id);
+        Task<Response<Informe>> CreateInforme(PublicacionRequestDTO informe);
+        Task<Response<Informe>> UpdateInforme(int id, PublicacionRequestDTO informe);
         Task<Response<bool>> DeleteInforme(int id);
     }
 }

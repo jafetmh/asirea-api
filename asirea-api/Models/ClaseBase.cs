@@ -12,9 +12,9 @@ namespace asirea_api.Models
         public string? Imagen { get; set; }
         public string Titulo { get; set; }
         public string Descripcion { get; set; }
-
+        [Required]
+        public string Categoria { get; set; } = string.Empty;
         public string? Documento { get; set; }
-
         public DateTime FechaCreacion { get; set; }
     }
 }

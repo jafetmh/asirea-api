@@ -12,49 +12,11 @@ namespace asirea_api.Repository
     {
         private readonly AsireaDbContext _context;
         private readonly IArchivoService _archivoService;
+
         public FichaTecnicaRepository(AsireaDbContext context, IArchivoService archivoService)
         {
             _context = context;
             _archivoService = archivoService;
-        }
-        public async Task<Response<Fichatecnica>> CreateFichaTecnica(FichaTecnicaDTO fichaTecnica)
-        {
-            try
-            {
-                string? rutaImagen = null;
-                string? rutaDocumento = null;
-
-                if (fichaTecnica.ImagenArchivo != null)
-                {
-                    rutaImagen = await _archivoService.GuardarImagenAsync(fichaTecnica.ImagenArchivo);
-                }
-
-                if (fichaTecnica.DocumentoArchivo != null)
-                {
-                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(fichaTecnica.DocumentoArchivo);
-                }
-
-                var newfichaTecnica = new Fichatecnica
-                {
-                    Titulo = fichaTecnica.Titulo,
-                    Descripcion = fichaTecnica.Descripcion,
-                    Imagen = rutaImagen,
-                    Documento = rutaDocumento,
-                    FechaCreacion = DateTime.Now,
-                };
-
-                _context.Fichastecnicas.Add(newfichaTecnica);
-                int entries = await _context.SaveChangesAsync();
-                if (entries == 0)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ha ocurrido un error al crear la ficha tecnica.");
-                return ResponseResult.Result(true, default, newfichaTecnica);
-            }
-            catch { throw; }
-        }
-
-        public Task<Response<bool>> DeleteFichaTecnica(int id)
-        {
-            throw new NotImplementedException();
         }
 
         public async Task<Response<IEnumerable<Fichatecnica>>> GetAllFichasTecnicas()
@@ -62,8 +24,11 @@ namespace asirea_api.Repository
             try
             {
                 var fichasTecnicas = await _context.Fichastecnicas
-                    .OrderByDescending(i => i.FechaCreacion)
+                    .OrderByDescending(f => f.FechaCreacion)
                     .ToListAsync();
+                if (fichasTecnicas == null)
+                    return ResponseResult.Result<IEnumerable<Fichatecnica>>(false, "No se encontraron fichas técnicas");
+
                 return ResponseResult.Result(true, default, fichasTecnicas.AsEnumerable());
             }
             catch { throw; }
@@ -75,15 +40,110 @@ namespace asirea_api.Repository
             {
                 var fichaTecnica = await _context.Fichastecnicas.FindAsync(id);
                 if (fichaTecnica == null)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ficha tecnica no encontrado.");
+                    return ResponseResult.Result<Fichatecnica>(false, "Ficha técnica no encontrada.");
+
                 return ResponseResult.Result(true, default, fichaTecnica);
             }
             catch { throw; }
         }
 
-        public Task<Response<Fichatecnica>> UpdateFichaTecnica(int id, FichaTecnicaDTO fichaTecnica)
+        public async Task<Response<Fichatecnica>> CreateFichaTecnica(PublicacionRequestDTO requestDTO)
         {
-            throw new NotImplementedException();
+            try
+            {
+                string? rutaImagen = null;
+                if (requestDTO.ImagenArchivo != null)
+                {
+                    rutaImagen = await _archivoService.GuardarImagenAsync(requestDTO.ImagenArchivo);
+                }
+
+                string? rutaDocumento = null;
+                if (requestDTO.DocumentoArchivo != null)
+                {
+                    rutaDocumento = await _archivoService.GuardarDocumentoAsync(requestDTO.DocumentoArchivo);
+                }
+
+                var fichaTecnica = new Fichatecnica
+                {
+                    Titulo = requestDTO.Titulo,
+                    Descripcion = requestDTO.Descripcion,
+                    Imagen = rutaImagen ?? string.Empty,
+                    Documento = rutaDocumento,
+                    FechaCreacion = DateTime.UtcNow,
+                };
+
+                _context.Fichastecnicas.Add(fichaTecnica);
+                int entries = await _context.SaveChangesAsync();
+                if (entries == 0)
+                    return ResponseResult.Result<Fichatecnica>(false, "Ha ocurrido un error al crear la ficha técnica.");
+                return ResponseResult.Result(true, default, fichaTecnica);
+            }
+            catch { throw; }
+        }
+
+        public async Task<Response<Fichatecnica>> UpdateFichaTecnica(int id, PublicacionRequestDTO requestDTO)
+        {
+            try
+            {
+                var existingFichaTecnica = await _context.Fichastecnicas.FindAsync(id);
+                if (existingFichaTecnica == null)
+                    return ResponseResult.Result<Fichatecnica>(false, "Ficha técnica no encontrada.");
+
+                existingFichaTecnica.Titulo = requestDTO.Titulo;
+                existingFichaTecnica.Descripcion = requestDTO.Descripcion;
+                if (requestDTO.ImagenArchivo != null)
+                {
+                    var nuevaRuta = await _archivoService.ActualizarImagenAsync(
+                        requestDTO.ImagenArchivo,
+                        existingFichaTecnica.Imagen
+                    );
+
+                    if (nuevaRuta != null)
+                        existingFichaTecnica.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
+                }
+
+                if (requestDTO.DocumentoArchivo != null)
+                {
+                    var nuevaRutaDocumento = await _archivoService.ActualizarDocumentoAsync(
+                        requestDTO.DocumentoArchivo,
+                        existingFichaTecnica.Documento
+                    );
+
+                    if (nuevaRutaDocumento != null)
+                        existingFichaTecnica.Documento = _archivoService.ObtenerUrlCompleta(nuevaRutaDocumento);
+                }
+                else if (requestDTO.EliminarDocumento == true && !string.IsNullOrEmpty(existingFichaTecnica.Documento))
+                {
+                    _archivoService.EliminarArchivo(existingFichaTecnica.Documento);
+                    existingFichaTecnica.Documento = null;
+                }
+
+                // _context.Fichastecnicas.Update(existingFichaTecnica);
+                int entries = await _context.SaveChangesAsync();
+                if (entries == 0)
+                    return ResponseResult.Result<Fichatecnica>(false, "Ha ocurrido un error al actualizar la ficha técnica.");
+                return ResponseResult.Result(true, default, existingFichaTecnica);
+            }
+            catch { throw; }
+        }
+
+        public async Task<Response<bool>> DeleteFichaTecnica(int id)
+        {
+            try
+            {
+                var fichaTecnica = await _context.Fichastecnicas.FindAsync(id);
+                if (fichaTecnica == null)
+                    return ResponseResult.Result(false, "Ficha técnica no encontrada.", false);
+
+                _archivoService.EliminarArchivo(fichaTecnica.Imagen);
+                _archivoService.EliminarArchivo(fichaTecnica.Documento);
+                _context.Fichastecnicas.Remove(fichaTecnica);
+                int entries = await _context.SaveChangesAsync();
+                if (entries == 0)
+                    return ResponseResult.Result(false, "Error al eliminar ficha técnica.", false);
+                return ResponseResult.Result(true, default, true);
+            }
+            catch { throw; }
         }
     }
 }
