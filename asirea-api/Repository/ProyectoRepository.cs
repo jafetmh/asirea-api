@@ -35,6 +35,7 @@ namespace asirea_api.Repository
                     Titulo = n.Titulo,
                     Descripcion = n.Descripcion,
                     Categoria = n.Categoria,
+                    Importante = n.Importante ?? false,
                     ImagenUrl = _archivoService.ObtenerUrlCompleta(n.Imagen),
                     FechaCreacion = n.FechaCreacion,
                     DocumentoUrl = _archivoService.ObtenerUrlCompleta(n.Documento)
@@ -59,6 +60,7 @@ namespace asirea_api.Repository
                     Titulo = proyecto.Titulo,
                     Descripcion = proyecto.Descripcion,
                     Categoria = proyecto.Categoria,
+                    Importante = proyecto.Importante ?? false,
                     DocumentoUrl = _archivoService.ObtenerUrlCompleta(proyecto.Documento),
                     FechaCreacion = proyecto.FechaCreacion,
                 };
@@ -88,6 +90,7 @@ namespace asirea_api.Repository
                     Titulo = requestDTO.Titulo,
                     Descripcion = requestDTO.Descripcion,
                     Categoria = requestDTO.Categoria,
+                    Importante = requestDTO.Importante,
                     Imagen = rutaImagen ?? string.Empty,
                     Documento = rutaDocumento,
                     FechaCreacion = DateTime.UtcNow,
@@ -112,6 +115,7 @@ namespace asirea_api.Repository
 
                 existingProyecto.Titulo = requestDTO.Titulo;
                 existingProyecto.Descripcion = requestDTO.Descripcion;
+                existingProyecto.Importante = requestDTO.Importante;
                 if (requestDTO.ImagenArchivo != null)
                 {
                     var nuevaRuta = await _archivoService.ActualizarImagenAsync(

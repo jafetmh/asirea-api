@@ -14,6 +14,7 @@ namespace asirea_api.Models
         public string Descripcion { get; set; }
         [Required]
         public string Categoria { get; set; } = string.Empty;
+        public bool? Importante { get; set; }
         public string? Documento { get; set; }
         public DateTime FechaCreacion { get; set; }
     }

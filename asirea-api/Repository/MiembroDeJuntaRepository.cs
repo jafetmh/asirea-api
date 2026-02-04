@@ -19,16 +19,39 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<MiembroDeJunta>>> GetAllMiembrosDeJunta()
+        public async Task<Response<IEnumerable<MiembroDeJunta>>> GetMiembrosDeJuntaActivos()
         {
             try
             {
                 var miembros = await _context.MiembrosDeJunta
+                    .Where(m => m.Activo)
                     .OrderBy(m => m.Nombre)
                     .ToListAsync();
 
                 if (miembros == null)
-                    return ResponseResult.Result<IEnumerable<MiembroDeJunta>>(false, "No se encontraron miembros de junta");
+                    return ResponseResult.Result<IEnumerable<MiembroDeJunta>>(false, "No se encontraron miembros de junta activos");
+
+                foreach (var miembro in miembros)
+                {
+                    miembro.Foto = _archivoService.ObtenerUrlCompleta(miembro.Foto);
+                }
+
+                return ResponseResult.Result(true, default, miembros.AsEnumerable());
+            }
+            catch { throw; }
+        }
+
+        public async Task<Response<IEnumerable<MiembroDeJunta>>> GetMiembrosDeJuntaInactivos()
+        {
+            try
+            {
+                var miembros = await _context.MiembrosDeJunta
+                    .Where(m => !m.Activo)
+                    .OrderBy(m => m.Nombre)
+                    .ToListAsync();
+
+                if (miembros == null)
+                    return ResponseResult.Result<IEnumerable<MiembroDeJunta>>(false, "No se encontraron miembros de junta inactivos");
 
                 foreach (var miembro in miembros)
                 {
@@ -70,6 +93,7 @@ namespace asirea_api.Repository
                     Nombre = miembroRequestDTO.Nombre,
                     Ocupacion = miembroRequestDTO.Ocupacion,
                     Puesto = miembroRequestDTO.Puesto,
+                    FechaRegistro = DateTime.UtcNow
                 };
 
                 _context.MiembrosDeJunta.Add(miembro);
@@ -125,12 +149,17 @@ namespace asirea_api.Repository
                 if (miembro == null)
                     return ResponseResult.Result(false, "Miembro de junta no encontrado.", false);
 
+                // Eliminar foto de perfil para ahorrar espacio
                 if (!string.IsNullOrEmpty(miembro.Foto))
                 {
                     _archivoService.EliminarArchivo(miembro.Foto);
+                    miembro.Foto = null;
                 }
 
-                _context.MiembrosDeJunta.Remove(miembro);
+                // Soft delete
+                miembro.Activo = false;
+                miembro.FechaInactivo = DateTime.UtcNow;
+
                 int entries = await _context.SaveChangesAsync();
 
                 if (entries == 0)

@@ -19,16 +19,39 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<Administrativo>>> GetAllAdministrativos()
+        public async Task<Response<IEnumerable<Administrativo>>> GetAdministrativosActivos()
         {
             try
             {
                 var administrativos = await _context.Administrativos
+                    .Where(a => a.Activo)
                     .OrderBy(a => a.Nombre)
                     .ToListAsync();
 
                 if (administrativos == null)
-                    return ResponseResult.Result<IEnumerable<Administrativo>>(false, "No se encontraron administrativos");
+                    return ResponseResult.Result<IEnumerable<Administrativo>>(false, "No se encontraron administrativos activos");
+
+                foreach (var administrativo in administrativos)
+                {
+                    administrativo.Foto = _archivoService.ObtenerUrlCompleta(administrativo.Foto);
+                }
+
+                return ResponseResult.Result(true, default, administrativos.AsEnumerable());
+            }
+            catch { throw; }
+        }
+
+        public async Task<Response<IEnumerable<Administrativo>>> GetAdministrativosInactivos()
+        {
+            try
+            {
+                var administrativos = await _context.Administrativos
+                    .Where(a => !a.Activo)
+                    .OrderBy(a => a.Nombre)
+                    .ToListAsync();
+
+                if (administrativos == null)
+                    return ResponseResult.Result<IEnumerable<Administrativo>>(false, "No se encontraron administrativos inactivos");
 
                 foreach (var administrativo in administrativos)
                 {
@@ -70,6 +93,8 @@ namespace asirea_api.Repository
                     Nombre = administrativoRequestDTO.Nombre,
                     Ocupacion = administrativoRequestDTO.Ocupacion,
                     Puesto = administrativoRequestDTO.Puesto,
+                    FechaRegistro = DateTime.UtcNow,
+                    Activo = administrativoRequestDTO.Activo,
                 };
 
                 _context.Administrativos.Add(administrativo);
@@ -125,12 +150,17 @@ namespace asirea_api.Repository
                 if (administrativo == null)
                     return ResponseResult.Result(false, "Administrativo no encontrado.", false);
 
+                // Eliminar foto de perfil para ahorrar espacio
                 if (!string.IsNullOrEmpty(administrativo.Foto))
                 {
                     _archivoService.EliminarArchivo(administrativo.Foto);
+                    administrativo.Foto = null;
                 }
 
-                _context.Administrativos.Remove(administrativo);
+                // Soft delete
+                administrativo.Activo = false;
+                administrativo.FechaInactivo = DateTime.UtcNow;
+
                 int entries = await _context.SaveChangesAsync();
 
                 if (entries == 0)

@@ -28,7 +28,6 @@ builder.Services.AddScoped<IFichaTecnicaRepository, FichaTecnicaRepository>();
 builder.Services.AddScoped<IInformeRepository, InformeRepository>();
 builder.Services.AddScoped<INoticiaRepository, NoticiaRepository>();
 builder.Services.AddScoped<IProyectoRepository, ProyectoRepository>();
-builder.Services.AddScoped<IPersonalRepository, PersonalRepository>();
 builder.Services.AddScoped<IMiembroDeJuntaRepository, MiembroDeJuntaRepository>();
 builder.Services.AddScoped<IAdministrativoRepository, AdministrativoRepository>();
 

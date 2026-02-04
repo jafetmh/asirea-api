@@ -18,9 +18,17 @@ namespace asirea_api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllAdministrativos()
+        public async Task<IActionResult> GetAdministrativosActivos()
         {
-            Response<IEnumerable<Administrativo>> response = await _administrativoRepository.GetAllAdministrativos();
+            Response<IEnumerable<Administrativo>> response = await _administrativoRepository.GetAdministrativosActivos();
+            if (!response.Success) return StatusCode(500, response);
+            return Ok(response);
+        }
+
+        [HttpGet("inactivos")]
+        public async Task<IActionResult> GetAdministrativosInactivos()
+        {
+            Response<IEnumerable<Administrativo>> response = await _administrativoRepository.GetAdministrativosInactivos();
             if (!response.Success) return StatusCode(500, response);
             return Ok(response);
         }

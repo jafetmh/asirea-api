@@ -12,5 +12,9 @@ namespace asirea_api.Models.DTOs
 
         [Required]
         public string Puesto { get; set; }
+        public DateTime FechaRegistro { get; set; }
+        public DateTime? FechaInactivo { get; set; }
+
+        public bool Activo { get; set; } = true;
     }
 }

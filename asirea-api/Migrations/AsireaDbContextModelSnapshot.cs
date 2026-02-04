@@ -49,6 +49,9 @@ namespace asirea_api.Migrations
                     b.Property<string>("Imagen")
                         .HasColumnType("text");
 
+                    b.Property<bool?>("Importante")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasColumnType("text");
@@ -67,6 +70,15 @@ namespace asirea_api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("FechaInactivo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Foto")
                         .HasColumnType("text");
@@ -94,33 +106,6 @@ namespace asirea_api.Migrations
                     b.HasDiscriminator<string>("TipoMiembro").HasValue("MiembroBase");
 
                     b.UseTphMappingStrategy();
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Personal", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Imagen")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Profesion")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Puesto")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Personal");
                 });
 
             modelBuilder.Entity("asirea_api.Models.User", b =>

@@ -19,7 +19,7 @@ namespace asirea_api.Repository
             _archivoService = archivoService;
         }
 
-        public async Task<Response<IEnumerable<Fichatecnica>>> GetAllFichasTecnicas()
+        public async Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllFichasTecnicas()
         {
             try
             {
@@ -27,27 +27,51 @@ namespace asirea_api.Repository
                     .OrderByDescending(f => f.FechaCreacion)
                     .ToListAsync();
                 if (fichasTecnicas == null)
-                    return ResponseResult.Result<IEnumerable<Fichatecnica>>(false, "No se encontraron fichas técnicas");
+                    return ResponseResult.Result<IEnumerable<PublicacionResponseDTO>>(false, "No se encontraron fichas técnicas");
 
-                return ResponseResult.Result(true, default, fichasTecnicas.AsEnumerable());
+                var fichasDTO = fichasTecnicas.Select(f => new PublicacionResponseDTO
+                {
+                    Id = f.Id,
+                    Titulo = f.Titulo,
+                    Descripcion = f.Descripcion,
+                    Categoria = f.Categoria,
+                    Importante = f.Importante,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(f.Imagen),
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(f.Documento),
+                    FechaCreacion = f.FechaCreacion
+                });
+
+                return ResponseResult.Result(true, default, fichasDTO.AsEnumerable());
             }
             catch { throw; }
         }
 
-        public async Task<Response<Fichatecnica>> GetFichaTecnicaById(int id)
+        public async Task<Response<PublicacionResponseDTO>> GetFichaTecnicaById(int id)
         {
             try
             {
                 var fichaTecnica = await _context.Fichastecnicas.FindAsync(id);
                 if (fichaTecnica == null)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ficha técnica no encontrada.");
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Ficha técnica no encontrada.");
 
-                return ResponseResult.Result(true, default, fichaTecnica);
+                var fichaDTO = new PublicacionResponseDTO
+                {
+                    Id = fichaTecnica.Id,
+                    Titulo = fichaTecnica.Titulo,
+                    Descripcion = fichaTecnica.Descripcion,
+                    Categoria = fichaTecnica.Categoria,
+                    Importante = fichaTecnica.Importante,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(fichaTecnica.Imagen),
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(fichaTecnica.Documento),
+                    FechaCreacion = fichaTecnica.FechaCreacion
+                };
+
+                return ResponseResult.Result(true, default, fichaDTO);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Fichatecnica>> CreateFichaTecnica(PublicacionRequestDTO requestDTO)
+        public async Task<Response<PublicacionResponseDTO>> CreateFichaTecnica(PublicacionRequestDTO requestDTO)
         {
             try
             {
@@ -67,6 +91,8 @@ namespace asirea_api.Repository
                 {
                     Titulo = requestDTO.Titulo,
                     Descripcion = requestDTO.Descripcion,
+                    Categoria = requestDTO.Categoria,
+                    Importante = requestDTO.Importante,
                     Imagen = rutaImagen ?? string.Empty,
                     Documento = rutaDocumento,
                     FechaCreacion = DateTime.UtcNow,
@@ -75,22 +101,36 @@ namespace asirea_api.Repository
                 _context.Fichastecnicas.Add(fichaTecnica);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ha ocurrido un error al crear la ficha técnica.");
-                return ResponseResult.Result(true, default, fichaTecnica);
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Ha ocurrido un error al crear la ficha técnica.");
+
+                var fichaDTO = new PublicacionResponseDTO
+                {
+                    Id = fichaTecnica.Id,
+                    Titulo = fichaTecnica.Titulo,
+                    Descripcion = fichaTecnica.Descripcion,
+                    Categoria = fichaTecnica.Categoria,
+                    Importante = fichaTecnica.Importante,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(fichaTecnica.Imagen),
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(fichaTecnica.Documento),
+                    FechaCreacion = fichaTecnica.FechaCreacion
+                };
+
+                return ResponseResult.Result(true, default, fichaDTO);
             }
             catch { throw; }
         }
 
-        public async Task<Response<Fichatecnica>> UpdateFichaTecnica(int id, PublicacionRequestDTO requestDTO)
+        public async Task<Response<PublicacionResponseDTO>> UpdateFichaTecnica(int id, PublicacionRequestDTO requestDTO)
         {
             try
             {
                 var existingFichaTecnica = await _context.Fichastecnicas.FindAsync(id);
                 if (existingFichaTecnica == null)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ficha técnica no encontrada.");
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Ficha técnica no encontrada.");
 
                 existingFichaTecnica.Titulo = requestDTO.Titulo;
                 existingFichaTecnica.Descripcion = requestDTO.Descripcion;
+                existingFichaTecnica.Importante = requestDTO.Importante;
                 if (requestDTO.ImagenArchivo != null)
                 {
                     var nuevaRuta = await _archivoService.ActualizarImagenAsync(
@@ -121,8 +161,21 @@ namespace asirea_api.Repository
                 // _context.Fichastecnicas.Update(existingFichaTecnica);
                 int entries = await _context.SaveChangesAsync();
                 if (entries == 0)
-                    return ResponseResult.Result<Fichatecnica>(false, "Ha ocurrido un error al actualizar la ficha técnica.");
-                return ResponseResult.Result(true, default, existingFichaTecnica);
+                    return ResponseResult.Result<PublicacionResponseDTO>(false, "Ha ocurrido un error al actualizar la ficha técnica.");
+
+                var fichaDTO = new PublicacionResponseDTO
+                {
+                    Id = existingFichaTecnica.Id,
+                    Titulo = existingFichaTecnica.Titulo,
+                    Descripcion = existingFichaTecnica.Descripcion,
+                    Categoria = existingFichaTecnica.Categoria,
+                    Importante = existingFichaTecnica.Importante,
+                    ImagenUrl = _archivoService.ObtenerUrlCompleta(existingFichaTecnica.Imagen),
+                    DocumentoUrl = _archivoService.ObtenerUrlCompleta(existingFichaTecnica.Documento),
+                    FechaCreacion = existingFichaTecnica.FechaCreacion
+                };
+
+                return ResponseResult.Result(true, default, fichaDTO);
             }
             catch { throw; }
         }

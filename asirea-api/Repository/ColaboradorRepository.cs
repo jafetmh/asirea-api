@@ -61,6 +61,7 @@ namespace asirea_api.Repository
                 {
                     Titulo = requestDTO.Titulo,
                     Descripcion = requestDTO.Descripcion,
+                    Importante = requestDTO.Importante,
                     Imagen = rutaImagen ?? string.Empty,
                     FechaCreacion = DateTime.UtcNow,
                 };
@@ -84,6 +85,7 @@ namespace asirea_api.Repository
 
                 existingColaborador.Titulo = requestDTO.Titulo;
                 existingColaborador.Descripcion = requestDTO.Descripcion;
+                existingColaborador.Importante = requestDTO.Importante;
                 if (requestDTO.ImagenArchivo != null)
                 {
                     var nuevaRuta = await _archivoService.ActualizarImagenAsync(

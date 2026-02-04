@@ -23,7 +23,7 @@ namespace asirea_api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllFichasTecnicas()
         {
-            Response<IEnumerable<Fichatecnica>> response = await _fichaTecnicaRepository.GetAllFichasTecnicas();
+            Response<IEnumerable<PublicacionResponseDTO>> response = await _fichaTecnicaRepository.GetAllFichasTecnicas();
             if (!response.Success) return StatusCode(500, response);
             return Ok(response);
         }
@@ -31,7 +31,7 @@ namespace asirea_api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetFichaTecnicaById(int id)
         {
-            Response<Fichatecnica> response = await _fichaTecnicaRepository.GetFichaTecnicaById(id);
+            Response<PublicacionResponseDTO> response = await _fichaTecnicaRepository.GetFichaTecnicaById(id);
             if (!response.Success) return StatusCode(500, response);
             return Ok(response);
         }
@@ -40,7 +40,7 @@ namespace asirea_api.Controllers
         public async Task<IActionResult> CreateFichaTecnica([FromForm] PublicacionRequestDTO requestDTO)
         {
 
-            Response<Fichatecnica> response = await _fichaTecnicaRepository.CreateFichaTecnica(requestDTO);
+            Response<PublicacionResponseDTO> response = await _fichaTecnicaRepository.CreateFichaTecnica(requestDTO);
             if (!response.Success) return StatusCode(500, response);
             await _notificationService.NotifyChange("Creada", response.Data);
             return Ok(new { message = "Ficha técnica creada y notificada." });
@@ -49,7 +49,7 @@ namespace asirea_api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateFichaTecnica(int id, [FromForm] PublicacionRequestDTO requestDTO)
         {
-            Response<Fichatecnica> response = await _fichaTecnicaRepository.UpdateFichaTecnica(id, requestDTO);
+            Response<PublicacionResponseDTO> response = await _fichaTecnicaRepository.UpdateFichaTecnica(id, requestDTO);
             if (!response.Success) return StatusCode(500, response);
             await _notificationService.NotifyChange("Actualizada", response.Data);
             return Ok(response);

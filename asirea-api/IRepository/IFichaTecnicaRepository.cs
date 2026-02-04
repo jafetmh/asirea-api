@@ -6,10 +6,10 @@ namespace asirea_api.IRepository
 {
     public interface IFichaTecnicaRepository
     {
-        Task<Response<IEnumerable<Fichatecnica>>> GetAllFichasTecnicas();
-        Task<Response<Fichatecnica>> GetFichaTecnicaById(int id);
-        Task<Response<Fichatecnica>> CreateFichaTecnica(PublicacionRequestDTO fichaTecnica);
-        Task<Response<Fichatecnica>> UpdateFichaTecnica(int id, PublicacionRequestDTO fichaTecnica);
+        Task<Response<IEnumerable<PublicacionResponseDTO>>> GetAllFichasTecnicas();
+        Task<Response<PublicacionResponseDTO>> GetFichaTecnicaById(int id);
+        Task<Response<PublicacionResponseDTO>> CreateFichaTecnica(PublicacionRequestDTO fichaTecnica);
+        Task<Response<PublicacionResponseDTO>> UpdateFichaTecnica(int id, PublicacionRequestDTO fichaTecnica);
         Task<Response<bool>> DeleteFichaTecnica(int id);
     }
 }

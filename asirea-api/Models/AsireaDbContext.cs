@@ -13,7 +13,6 @@ namespace asirea_api.Models
 
         public DbSet<Fichatecnica> Fichastecnicas { get; set; }
         public DbSet<Proyecto> Proyectos { get; set; }
-        public DbSet<Personal> Personal { get; set; }
         public DbSet<MiembroBase> Miembros { get; set; }
         public DbSet<MiembroDeJunta> MiembrosDeJunta { get; set; }
         public DbSet<Administrativo> Administrativos { get; set; }

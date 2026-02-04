@@ -18,9 +18,17 @@ namespace asirea_api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllMiembrosDeJunta()
+        public async Task<IActionResult> GetMiembrosDeJuntaActivos()
         {
-            Response<IEnumerable<MiembroDeJunta>> response = await _miembroDeJuntaRepository.GetAllMiembrosDeJunta();
+            Response<IEnumerable<MiembroDeJunta>> response = await _miembroDeJuntaRepository.GetMiembrosDeJuntaActivos();
+            if (!response.Success) return StatusCode(500, response);
+            return Ok(response);
+        }
+
+        [HttpGet("inactivos")]
+        public async Task<IActionResult> GetMiembrosDeJuntaInactivos()
+        {
+            Response<IEnumerable<MiembroDeJunta>> response = await _miembroDeJuntaRepository.GetMiembrosDeJuntaInactivos();
             if (!response.Success) return StatusCode(500, response);
             return Ok(response);
         }

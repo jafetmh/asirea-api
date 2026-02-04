@@ -35,6 +35,7 @@ namespace asirea_api.Repository
                     Titulo = n.Titulo,
                     Descripcion = n.Descripcion,
                     Categoria = n.Categoria,
+                    Importante = n.Importante,
                     ImagenUrl = _archivoService.ObtenerUrlCompleta(n.Imagen),
                     FechaCreacion = n.FechaCreacion,
                     DocumentoUrl = _archivoService.ObtenerUrlCompleta(n.Documento)
@@ -58,6 +59,7 @@ namespace asirea_api.Repository
                     Titulo = noticia.Titulo,
                     Descripcion = noticia.Descripcion,
                     Categoria = noticia.Categoria,
+                    Importante = noticia.Importante,
                     ImagenUrl = _archivoService.ObtenerUrlCompleta(noticia.Imagen),
                     FechaCreacion = noticia.FechaCreacion,
                     DocumentoUrl = _archivoService.ObtenerUrlCompleta(noticia.Documento)
@@ -88,6 +90,7 @@ namespace asirea_api.Repository
                     Titulo = requestDTO.Titulo,
                     Descripcion = requestDTO.Descripcion,
                     Categoria = requestDTO.Categoria,
+                    Importante = requestDTO.Importante,
                     Imagen = rutaImagen ?? string.Empty,
                     Documento = rutaDocumento,
                     FechaCreacion = DateTime.UtcNow,
@@ -122,7 +125,7 @@ namespace asirea_api.Repository
                     if (nuevaRuta != null)
                         existingNoticia.Imagen = _archivoService.ObtenerUrlCompleta(nuevaRuta);
                 }
-
+                existingNoticia.Importante = requestDTO.Importante;
                 if (requestDTO.DocumentoArchivo != null)
                 {
                     var nuevaRutaDocumento = await _archivoService.ActualizarDocumentoAsync(
@@ -145,7 +148,10 @@ namespace asirea_api.Repository
                     return ResponseResult.Result<Noticia>(false, "Ha ocurrido un error al actualizar la noticia.");
                 return ResponseResult.Result(true, default, existingNoticia);
             }
-            catch { throw; }
+            catch (Exception ex)
+            {
+                return ResponseResult.Result<Noticia>(false, ex.Message);
+            }
         }
 
         public async Task<Response<Noticia>> DeleteNoticia(int id)

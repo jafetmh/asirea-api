@@ -10,6 +10,7 @@ namespace asirea_api.Models.DTOs
         [Required, MaxLength(2000)]
         public string Descripcion { get; set; } = string.Empty;
         public string Categoria { get; set; } = string.Empty;
+        public bool Importante { get; set; } = false;
         public IFormFile? ImagenArchivo { get; set; }
         public IFormFile? DocumentoArchivo { get; set; }
         public bool? EliminarDocumento { get; set; } = false;

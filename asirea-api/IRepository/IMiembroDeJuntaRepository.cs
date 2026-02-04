@@ -6,7 +6,8 @@ namespace asirea_api.IRepository
 {
     public interface IMiembroDeJuntaRepository
     {
-        Task<Response<IEnumerable<MiembroDeJunta>>> GetAllMiembrosDeJunta();
+        Task<Response<IEnumerable<MiembroDeJunta>>> GetMiembrosDeJuntaActivos();
+        Task<Response<IEnumerable<MiembroDeJunta>>> GetMiembrosDeJuntaInactivos();
         Task<Response<MiembroDeJunta>> GetMiembroDeJuntaById(int id);
         Task<Response<MiembroDeJunta>> CreateMiembroDeJunta(MiembroDeJuntaRequestDTO miembroDeJunta);
         Task<Response<MiembroDeJunta>> UpdateMiembroDeJunta(int id, MiembroDeJuntaRequestDTO miembroDeJunta);
