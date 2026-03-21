@@ -364,3 +364,5 @@ FodyWeavers.xsd
 
 # wwwroot
 asirea-api/wwwroot/uploads/*
+#appsettings
+asirea-api/appsettings.json
