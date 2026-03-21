@@ -363,4 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # wwwroot
-wwwroot/*
+asirea-api/wwwroot/uploads/*

@@ -11,12 +11,12 @@ namespace asirea_api.Repository
     public class MiembroDeJuntaRepository : IMiembroDeJuntaRepository
     {
         private readonly AsireaDbContext _context;
-        private readonly IArchivoService _archivoService;
+        private readonly IStorageService _storageService;
 
-        public MiembroDeJuntaRepository(AsireaDbContext context, IArchivoService archivoService)
+        public MiembroDeJuntaRepository(AsireaDbContext context, IStorageService storageService)
         {
-            _context = context;
-            _archivoService = archivoService;
+            _context        = context;
+            _storageService = storageService;
         }
 
         public async Task<Response<IEnumerable<MiembroDeJunta>>> GetMiembrosDeJuntaActivos()
@@ -30,11 +30,6 @@ namespace asirea_api.Repository
 
                 if (miembros == null)
                     return ResponseResult.Result<IEnumerable<MiembroDeJunta>>(false, "No se encontraron miembros de junta activos");
-
-                foreach (var miembro in miembros)
-                {
-                    miembro.Foto = _archivoService.ObtenerUrlCompleta(miembro.Foto);
-                }
 
                 return ResponseResult.Result(true, default, miembros.AsEnumerable());
             }
@@ -53,11 +48,6 @@ namespace asirea_api.Repository
                 if (miembros == null)
                     return ResponseResult.Result<IEnumerable<MiembroDeJunta>>(false, "No se encontraron miembros de junta inactivos");
 
-                foreach (var miembro in miembros)
-                {
-                    miembro.Foto = _archivoService.ObtenerUrlCompleta(miembro.Foto);
-                }
-
                 return ResponseResult.Result(true, default, miembros.AsEnumerable());
             }
             catch { throw; }
@@ -71,7 +61,6 @@ namespace asirea_api.Repository
                 if (miembro == null)
                     return ResponseResult.Result<MiembroDeJunta>(false, "Miembro de junta no encontrado.");
 
-                miembro.Foto = _archivoService.ObtenerUrlCompleta(miembro.Foto);
                 return ResponseResult.Result(true, default, miembro);
             }
             catch { throw; }
@@ -84,7 +73,7 @@ namespace asirea_api.Repository
                 string? rutaFoto = null;
                 if (miembroRequestDTO.FotoArchivo != null)
                 {
-                    rutaFoto = await _archivoService.GuardarImagenAsync(miembroRequestDTO.FotoArchivo);
+                    rutaFoto = await _storageService.GuardarImagenAsync(miembroRequestDTO.FotoArchivo);
                 }
 
                 MiembroDeJunta miembro = new MiembroDeJunta
@@ -121,13 +110,13 @@ namespace asirea_api.Repository
 
                 if (miembroRequestDTO.FotoArchivo != null)
                 {
-                    var nuevaRuta = await _archivoService.ActualizarImagenAsync(
+                    var nuevaUrl = await _storageService.ActualizarImagenAsync(
                         miembroRequestDTO.FotoArchivo,
                         existingMiembro.Foto
                     );
 
-                    if (nuevaRuta != null)
-                        existingMiembro.Foto = nuevaRuta;
+                    if (nuevaUrl != null)
+                        existingMiembro.Foto = nuevaUrl;
                 }
 
                 int entries = await _context.SaveChangesAsync();
@@ -135,7 +124,6 @@ namespace asirea_api.Repository
                 if (entries == 0)
                     return ResponseResult.Result<MiembroDeJunta>(false, "Ha ocurrido un error al actualizar el miembro de junta.");
 
-                existingMiembro.Foto = _archivoService.ObtenerUrlCompleta(existingMiembro.Foto);
                 return ResponseResult.Result(true, default, existingMiembro);
             }
             catch { throw; }
@@ -152,7 +140,7 @@ namespace asirea_api.Repository
                 // Eliminar foto de perfil para ahorrar espacio
                 if (!string.IsNullOrEmpty(miembro.Foto))
                 {
-                    _archivoService.EliminarArchivo(miembro.Foto);
+                    await _storageService.EliminarArchivoAsync(miembro.Foto);
                     miembro.Foto = null;
                 }
 

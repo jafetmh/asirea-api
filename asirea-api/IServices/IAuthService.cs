@@ -7,6 +7,5 @@ namespace asirea_api.IServices
     public interface IAuthService
     {
         Task<Response<User>> AuthenticateUser(LoginRequest request);
-        Task<Response<User>> AuthenticateUserWithGoogle(GoogleAuthRequest googleAuthRequest);
     }
 }

@@ -26,15 +26,5 @@ namespace asirea_api.Controllers
             return Ok(response);
         }
 
-        [HttpPost]
-        [Route("google")]
-        public async Task<IActionResult> GoogleLogin([FromBody] GoogleAuthRequest request)
-        {
-            Response<User> response = await _authentication.AuthenticateUserWithGoogle(request);
-            if (!response.Success) return Unauthorized(response);
-            return Ok(response);
-
-        }
-
     }
 }

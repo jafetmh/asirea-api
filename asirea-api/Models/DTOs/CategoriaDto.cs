@@ -1,0 +1,9 @@
+﻿namespace asirea_api.Models.DTOs
+{
+    public class CategoriaDto
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; }
+        public string Slug { get; set; }
+    }
+}

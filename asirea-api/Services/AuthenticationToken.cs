@@ -4,9 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using asirea_api.IServices;
 using asirea_api.Models;
-using asirea_api.Models.DTOs;
 using asirea_api.Models.Utils;
-using Google.Apis.Auth;
 using Microsoft.IdentityModel.Tokens;
 
 namespace asirea_api.Services
@@ -46,29 +44,6 @@ namespace asirea_api.Services
             var token = token_handler.CreateToken(token_descriptor);
 
             return token_handler.WriteToken(token);
-        }
-
-        //Google Authentication verification
-        public async Task<GoogleJsonWebSignature.Payload> VerifyGoogleTokenAsync(string token)
-        {
-            try
-            {
-                var settings = new GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = new[]{ _configuration["Google:ClientId"] }
-                    
-                };
-                var payload = await GoogleJsonWebSignature.ValidateAsync(token, settings);
-                if (!payload.EmailVerified) throw new SecurityException("Email no verificado");
-                if (payload.ExpirationTimeSeconds.HasValue && DateTimeOffset.FromUnixTimeSeconds(payload.ExpirationTimeSeconds.Value) < DateTimeOffset.UtcNow)
-                {
-                    throw new SecurityException("Token expirado");
-                }
-                return payload;
-            }catch(InvalidJwtException exception)
-            {
-                throw new ApplicationException("Token de Google invalido", exception);
-            }
         }
     }
 }

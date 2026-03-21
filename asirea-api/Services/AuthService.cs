@@ -4,7 +4,6 @@ using asirea_api.IServices;
 using asirea_api.Models;
 using asirea_api.Models.DTOs;
 using asirea_api.Models.General;
-using Google.Apis.Auth;
 
 namespace asirea_api.Services
 {
@@ -34,34 +33,5 @@ namespace asirea_api.Services
             }
         }
 
-        public async Task<Response<User>> AuthenticateUserWithGoogle(GoogleAuthRequest googleAuthRequest)
-        {
-
-            try
-            {
-                GoogleJsonWebSignature.Payload payload = await _authenticationToken.VerifyGoogleTokenAsync(googleAuthRequest.Token);
-                //if (!payload.Email.EndsWith("@asirea.org")) return ResponseResult.Result<User>(false, "Cuenta no valida");
-
-                User user = new User() { Name = payload.Name, Email = payload.Email, Picture = payload.Picture };
-                var response =  await _userService.GetUserByEmail_Async(user.Email);
-                if (!response.Success)
-                {
-                   response = await _userService.CreateUser_Async(user);
-                }
-                if(response.Success)
-                {
-                    string token = _authenticationToken.GenerateJwtToken(user);
-                    response.Token = token;
-                }
-                return response;
-            }
-            catch (SecurityException ex)
-            {
-                return ResponseResult.Result<User>(false, $"Error al autenticarse con google; Error: {ex.Message}");
-            }
-            catch (Exception ex) {
-                return ResponseResult.Result<User>(false, "Error en el servidor");
-            }
-        }
     }
 }

@@ -6,9 +6,10 @@ using asirea_api.Models;
 using asirea_api.Repository;
 using asirea_api.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
 builder.Services.AddHttpContextAccessor();
 // Add services to the container.
 builder.Services.AddControllers();
@@ -22,14 +23,12 @@ builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<IArchivoService, ArchivoService>();
-builder.Services.AddScoped<IColaboradorRepository, ColaboradorRepository>();
-builder.Services.AddScoped<IFichaTecnicaRepository, FichaTecnicaRepository>();
-builder.Services.AddScoped<IInformeRepository, InformeRepository>();
-builder.Services.AddScoped<INoticiaRepository, NoticiaRepository>();
-builder.Services.AddScoped<IProyectoRepository, ProyectoRepository>();
+builder.Services.AddCloudinaryStorage(builder.Configuration);
 builder.Services.AddScoped<IMiembroDeJuntaRepository, MiembroDeJuntaRepository>();
 builder.Services.AddScoped<IAdministrativoRepository, AdministrativoRepository>();
+builder.Services.AddScoped<IPublicacionRepository, PubliacacionRepository>();
+builder.Services.AddScoped<IDocumentoRepository, DocumentoRepository>();
+builder.Services.AddScoped<IDocumentoService, DocumentoService>();
 
 
 builder.Services.AddDbContext<AsireaDbContext>(options =>
@@ -39,21 +38,20 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("VuePolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:", "http://localhost:5174", "http://localhost:5173")
+        var allowedOrigins = builder.Configuration
+        .GetSection("AllowedOrigins")
+        .Get<string[]>() ?? [];
+
+        policy.WithOrigins(allowedOrigins)
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials();
+
     });
 });
 
 var app = builder.Build();
 app.UseStaticFiles();
-//app.UseStaticFiles(new StaticFileOptions
-//{
-//    FileProvider = new PhysicalFileProvider(
-//        Path.Combine(builder.Environment.ContentRootPath, "uploads")),
-//    RequestPath = "/uploads"
-//});
 app.UseRouting();
 
 //hubs
@@ -64,10 +62,17 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.UseHttpsRedirection(); //Solo local
 }
 
+//solo aplica en prod, en dev la api usa applicationUrl definida en launchSettings.json
+if (!app.Environment.IsDevelopment())
+{
+    //Lee la variable de entorno PORT inyectado por Render
+    var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+    builder.WebHost.UseUrls($"http://+:{port}");
+}
 app.UseCors("VuePolicy");
-app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

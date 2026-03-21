@@ -18,7 +18,7 @@ namespace asirea_api.Controllers
 
 
         [HttpPost]
-        [Route("sing-up")]
+        [Route("sign-up")]
         public async Task<IActionResult> SingUp([FromBody] User user)
         {
             Response<User> response = await _userService.CreateUser_Async(user);

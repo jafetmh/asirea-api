@@ -11,12 +11,12 @@ namespace asirea_api.Repository
     public class AdministrativoRepository : IAdministrativoRepository
     {
         private readonly AsireaDbContext _context;
-        private readonly IArchivoService _archivoService;
+        private readonly IStorageService _storageService;
 
-        public AdministrativoRepository(AsireaDbContext context, IArchivoService archivoService)
+        public AdministrativoRepository(AsireaDbContext context, IStorageService storageService)
         {
-            _context = context;
-            _archivoService = archivoService;
+            _context        = context;
+            _storageService = storageService;
         }
 
         public async Task<Response<IEnumerable<Administrativo>>> GetAdministrativosActivos()
@@ -30,11 +30,6 @@ namespace asirea_api.Repository
 
                 if (administrativos == null)
                     return ResponseResult.Result<IEnumerable<Administrativo>>(false, "No se encontraron administrativos activos");
-
-                foreach (var administrativo in administrativos)
-                {
-                    administrativo.Foto = _archivoService.ObtenerUrlCompleta(administrativo.Foto);
-                }
 
                 return ResponseResult.Result(true, default, administrativos.AsEnumerable());
             }
@@ -53,11 +48,6 @@ namespace asirea_api.Repository
                 if (administrativos == null)
                     return ResponseResult.Result<IEnumerable<Administrativo>>(false, "No se encontraron administrativos inactivos");
 
-                foreach (var administrativo in administrativos)
-                {
-                    administrativo.Foto = _archivoService.ObtenerUrlCompleta(administrativo.Foto);
-                }
-
                 return ResponseResult.Result(true, default, administrativos.AsEnumerable());
             }
             catch { throw; }
@@ -71,7 +61,6 @@ namespace asirea_api.Repository
                 if (administrativo == null)
                     return ResponseResult.Result<Administrativo>(false, "Administrativo no encontrado.");
 
-                administrativo.Foto = _archivoService.ObtenerUrlCompleta(administrativo.Foto);
                 return ResponseResult.Result(true, default, administrativo);
             }
             catch { throw; }
@@ -84,7 +73,7 @@ namespace asirea_api.Repository
                 string? rutaFoto = null;
                 if (administrativoRequestDTO.FotoArchivo != null)
                 {
-                    rutaFoto = await _archivoService.GuardarImagenAsync(administrativoRequestDTO.FotoArchivo);
+                    rutaFoto = await _storageService.GuardarImagenAsync(administrativoRequestDTO.FotoArchivo);
                 }
 
                 Administrativo administrativo = new Administrativo
@@ -122,13 +111,13 @@ namespace asirea_api.Repository
 
                 if (administrativoRequestDTO.FotoArchivo != null)
                 {
-                    var nuevaRuta = await _archivoService.ActualizarImagenAsync(
+                    var nuevaUrl = await _storageService.ActualizarImagenAsync(
                         administrativoRequestDTO.FotoArchivo,
                         existingAdministrativo.Foto
                     );
 
-                    if (nuevaRuta != null)
-                        existingAdministrativo.Foto = nuevaRuta;
+                    if (nuevaUrl != null)
+                        existingAdministrativo.Foto = nuevaUrl;
                 }
 
                 int entries = await _context.SaveChangesAsync();
@@ -136,7 +125,6 @@ namespace asirea_api.Repository
                 if (entries == 0)
                     return ResponseResult.Result<Administrativo>(false, "Ha ocurrido un error al actualizar el administrativo.");
 
-                existingAdministrativo.Foto = _archivoService.ObtenerUrlCompleta(existingAdministrativo.Foto);
                 return ResponseResult.Result(true, default, existingAdministrativo);
             }
             catch { throw; }
@@ -153,7 +141,7 @@ namespace asirea_api.Repository
                 // Eliminar foto de perfil para ahorrar espacio
                 if (!string.IsNullOrEmpty(administrativo.Foto))
                 {
-                    _archivoService.EliminarArchivo(administrativo.Foto);
+                    await _storageService.EliminarArchivoAsync(administrativo.Foto);
                     administrativo.Foto = null;
                 }
 
@@ -166,7 +154,7 @@ namespace asirea_api.Repository
                 if (entries == 0)
                     return ResponseResult.Result(false, "Ha ocurrido un error al eliminar el administrativo.", false);
 
-                return ResponseResult.Result(true, default, true);
+                return ResponseResult.Result<bool>(true, "Se ha eliminado satisfactoriamente", default, null);
             }
             catch { throw; }
         }

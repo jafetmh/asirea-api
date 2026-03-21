@@ -4,18 +4,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace asirea_api.Models
 {
-    public abstract class ClaseBase
+    public class Publicacion
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
-        public string? Imagen { get; set; }
+        public string? ImagenUrl { get; set; }
         public string Titulo { get; set; }
         public string Descripcion { get; set; }
-        [Required]
-        public string Categoria { get; set; } = string.Empty;
         public bool? Importante { get; set; }
-        public string? Documento { get; set; }
+
+        //Categoria FK
+        public int CategoriaId { get; set; }
+        public CategoriaPublicacion Categoria { get; set; }
+
+        //Documentos de la publicación
+        public ICollection<Documento> Documentos { get; set; } = new List<Documento>();
         public DateTime FechaCreacion { get; set; }
     }
 }

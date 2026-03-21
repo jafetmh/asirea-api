@@ -12,8 +12,8 @@ using asirea_api.Models;
 namespace asirea_api.Migrations
 {
     [DbContext(typeof(AsireaDbContext))]
-    [Migration("20260126173947_PersonalRenameProp")]
-    partial class PersonalRenameProp
+    [Migration("20260303020841_MigracionInicial")]
+    partial class MigracionInicial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,7 @@ namespace asirea_api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("asirea_api.Models.ClaseBase", b =>
+            modelBuilder.Entity("asirea_api.Models.CategoriaPublicacion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -33,37 +33,57 @@ namespace asirea_api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Categoria")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Descripcion")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Documento")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("FechaCreacion")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("NOW()");
-
-                    b.Property<string>("Imagen")
-                        .HasColumnType("text");
-
-                    b.Property<bool?>("Importante")
+                    b.Property<bool>("Activa")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("Titulo")
-                        .IsRequired()
+                    b.Property<string>("Descripcion")
                         .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ContenidoBase", (string)null);
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
-                    b.UseTptMappingStrategy();
+                    b.ToTable("CategoriasPublicacion");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activa = true,
+                            Nombre = "Noticia",
+                            Orden = 1,
+                            Slug = "noticias"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activa = true,
+                            Nombre = "Proyecto",
+                            Orden = 2,
+                            Slug = "proyectos"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activa = true,
+                            Nombre = "Ficha Técnica",
+                            Orden = 3,
+                            Slug = "fichas-tecnicas"
+                        });
                 });
 
             modelBuilder.Entity("asirea_api.Models.MiembroBase", b =>
@@ -73,6 +93,15 @@ namespace asirea_api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("FechaInactivo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Foto")
                         .HasColumnType("text");
@@ -102,7 +131,7 @@ namespace asirea_api.Migrations
                     b.UseTphMappingStrategy();
                 });
 
-            modelBuilder.Entity("asirea_api.Models.Personal", b =>
+            modelBuilder.Entity("asirea_api.Models.Publicacion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -110,32 +139,46 @@ namespace asirea_api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Estado")
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("DocumentoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool?>("Importante")
                         .HasColumnType("boolean");
 
-                    b.Property<DateTime?>("FechaInactivo")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("FechaRegistro")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Imagen")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
+                    b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Profesion")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Puesto")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Personal");
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("FechaCreacion");
+
+                    b.HasIndex("CategoriaId", "FechaCreacion");
+
+                    b.ToTable("Publicaciones");
+
+                    b.UseTptMappingStrategy();
                 });
 
             modelBuilder.Entity("asirea_api.Models.User", b =>
@@ -169,41 +212,6 @@ namespace asirea_api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("asirea_api.Models.Colaborador", b =>
-                {
-                    b.HasBaseType("asirea_api.Models.ClaseBase");
-
-                    b.ToTable("Colaboradores", (string)null);
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Fichatecnica", b =>
-                {
-                    b.HasBaseType("asirea_api.Models.ClaseBase");
-
-                    b.ToTable("Fichastecnicas", (string)null);
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Informe", b =>
-                {
-                    b.HasBaseType("asirea_api.Models.ClaseBase");
-
-                    b.ToTable("Informes", (string)null);
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Noticia", b =>
-                {
-                    b.HasBaseType("asirea_api.Models.ClaseBase");
-
-                    b.ToTable("Noticias", (string)null);
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Proyecto", b =>
-                {
-                    b.HasBaseType("asirea_api.Models.ClaseBase");
-
-                    b.ToTable("Proyectos", (string)null);
-                });
-
             modelBuilder.Entity("asirea_api.Models.Administrativo", b =>
                 {
                     b.HasBaseType("asirea_api.Models.MiembroBase");
@@ -220,47 +228,34 @@ namespace asirea_api.Migrations
 
             modelBuilder.Entity("asirea_api.Models.Colaborador", b =>
                 {
-                    b.HasOne("asirea_api.Models.ClaseBase", null)
+                    b.HasBaseType("asirea_api.Models.Publicacion");
+
+                    b.ToTable("Colaboradores", (string)null);
+                });
+
+            modelBuilder.Entity("asirea_api.Models.Publicacion", b =>
+                {
+                    b.HasOne("asirea_api.Models.CategoriaPublicacion", "Categoria")
+                        .WithMany("Publicaciones")
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("asirea_api.Models.Colaborador", b =>
+                {
+                    b.HasOne("asirea_api.Models.Publicacion", null)
                         .WithOne()
                         .HasForeignKey("asirea_api.Models.Colaborador", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("asirea_api.Models.Fichatecnica", b =>
+            modelBuilder.Entity("asirea_api.Models.CategoriaPublicacion", b =>
                 {
-                    b.HasOne("asirea_api.Models.ClaseBase", null)
-                        .WithOne()
-                        .HasForeignKey("asirea_api.Models.Fichatecnica", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Informe", b =>
-                {
-                    b.HasOne("asirea_api.Models.ClaseBase", null)
-                        .WithOne()
-                        .HasForeignKey("asirea_api.Models.Informe", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Noticia", b =>
-                {
-                    b.HasOne("asirea_api.Models.ClaseBase", null)
-                        .WithOne()
-                        .HasForeignKey("asirea_api.Models.Noticia", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("asirea_api.Models.Proyecto", b =>
-                {
-                    b.HasOne("asirea_api.Models.ClaseBase", null)
-                        .WithOne()
-                        .HasForeignKey("asirea_api.Models.Proyecto", "Id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Publicaciones");
                 });
 #pragma warning restore 612, 618
         }
