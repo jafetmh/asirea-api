@@ -9,6 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//Lee la variable de entorno PORT inyectado por Render (para Production)
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://+:{port}");
+
 
 builder.Services.AddHttpContextAccessor();
 // Add services to the container.
@@ -65,13 +69,13 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection(); //Solo local
 }
 
-//solo aplica en prod, en dev la api usa applicationUrl definida en launchSettings.json
-if (!app.Environment.IsDevelopment())
-{
-    //Lee la variable de entorno PORT inyectado por Render
-    var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
-    builder.WebHost.UseUrls($"http://+:{port}");
-}
+////solo aplica en prod, en dev la api usa applicationUrl definida en launchSettings.json
+//if (!app.Environment.IsDevelopment())
+//{
+//    //Lee la variable de entorno PORT inyectado por Render
+//    var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+//    builder.WebHost.UseUrls($"http://+:{port}");
+//}
 app.UseCors("VuePolicy");
 app.UseAuthentication();
 app.UseAuthorization();

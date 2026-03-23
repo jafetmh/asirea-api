@@ -20,7 +20,7 @@ COPY --from=build /app/publish .
 
 # Forzamos HTTP en el puerto 8080
 ENV ASPNETCORE_URLS=http://+:8080
-ENV ASPNETCORE_ENVIRONMENT=Development
+#ENV ASPNETCORE_ENVIRONMENT=Development
 
 # Puerto que expone la API
 EXPOSE 8080
